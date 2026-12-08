@@ -13,6 +13,7 @@ const ROUTES: { path: string; priority: number }[] = [
   { path: "/memorials/jared-terry", priority: 0.7 },
   { path: "/glossary", priority: 0.6 },
   { path: "/gift", priority: 0.7 },
+  { path: "/lifecharts", priority: 0.7 },
   { path: "/order", priority: 0.8 },
   { path: "/storykeepers", priority: 0.7 },
   { path: "/storykeepers/library", priority: 0.6 },

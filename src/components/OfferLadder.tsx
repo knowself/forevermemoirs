@@ -282,6 +282,14 @@ export function OfferLadder() {
             >
               🎁 Give this as a gift →
             </Link>
+            {tier.id === "lifecharts" && (
+              <Link
+                href="/lifecharts"
+                className="mt-2 w-full text-center text-[11px] font-medium text-parchment-200/60 hover:text-parchment-100 transition-colors"
+              >
+                See how the year works →
+              </Link>
+            )}
           </div>
         ))}
       </div>

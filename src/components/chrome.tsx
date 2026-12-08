@@ -308,6 +308,7 @@ export function Footer() {
           <p>© {new Date().getFullYear()} ForeverMemoirs. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link href="/about" className="hover:text-gold-300 transition-colors">Origins & Heritage</Link>
+            <Link href="/lifecharts" className="hover:text-gold-300 transition-colors">LifeCharts 2.0</Link>
             {/* LEGAL LINKS — Launch Document Section B items 7-8. The privacy
                 policy and terms of service are REQUIRED before the site accepts
                 a single upload. They live at /privacy and /terms. If you add a
