@@ -71,6 +71,10 @@ const TIERS: TierOption[] = [
   },
 ];
 
+// $49 Memory Rescue checkout — Stripe payment link (Derivative Genius account).
+// Created Dec 8, 2026: product prod_Vm5GydwkMtAkzi, $49 one-time, tax off.
+const RESCUE_PAY_URL = "https://buy.stripe.com/5kQ28q85h9I70Yl1fWfjG02";
+
 function OrderContent() {
   const searchParams = useSearchParams();
   const initialTier = searchParams.get("tier") || "rescue";
@@ -274,6 +278,28 @@ function OrderContent() {
             <span>100% Love It or $0</span>
           </div>
         </div>
+
+        {selectedTier === "rescue" && (
+          <div className="mt-8 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-6 max-w-md mx-auto text-left">
+            <div className="font-serif text-lg font-bold text-parchment-100">
+              Pay $49 to start your restoration
+            </div>
+            <p className="mt-1 text-xs text-parchment-200/70 leading-relaxed">
+              Secure checkout by card. Covered by our Love It Or $0 pledge — if
+              you don&apos;t love the restoration, we refund you in full.
+              {printLines.length > 0 &&
+                " Prints, if any, are billed separately after confirmation."}
+            </p>
+            <a
+              href={RESCUE_PAY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex rounded-full bg-gold-500 px-8 py-3 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/20"
+            >
+              Pay $49 securely →
+            </a>
+          </div>
+        )}
 
         <div className="mt-10">
           <Link
@@ -610,6 +636,12 @@ function OrderContent() {
               <p className="text-center text-[11px] text-parchment-200/40">
                 🔒 No upfront payment required until our restorer confirms your file. Love it or pay $0.
               </p>
+
+              {selectedTier === "rescue" && status === "idle" && (
+                <p className="text-center text-[11px] text-gold-300/80">
+                  After you submit, pay $49 securely on your confirmation page to start your restoration.
+                </p>
+              )}
             </div>
           </form>
         </div>
