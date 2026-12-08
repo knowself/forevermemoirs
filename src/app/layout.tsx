@@ -25,7 +25,15 @@ export const metadata: Metadata = {
     title: "ForeverMemoirs 2.0 — No Life Story Should Go Untold",
     description:
       "A&E Biography-style personal documentary films and museum-grade photograph restoration.",
+    url: "https://www.forevermemoirs.com",
+    siteName: "ForeverMemoirs",
     type: "website",
+    images: [
+      {
+        url: "https://www.forevermemoirs.com/images/logo-full.png",
+        alt: "ForeverMemoirs",
+      },
+    ],
   },
 };
 

@@ -32,10 +32,16 @@ export default function Home() {
         </h1>
 
         <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-parchment-200/80 leading-relaxed">
-          We restore your family&apos;s weathered photographs with museum-grade fidelity and craft personal
-          A&amp;E Biography-style documentary films — from a single{" "}
+          We restore your family&apos;s weathered photographs with museum-grade fidelity.
+          We craft personal A&amp;E Biography-style documentary films.
+        </p>
+        <p className="mx-auto mt-4 max-w-2xl text-base sm:text-lg text-parchment-200/80 leading-relaxed">
+          From a single{" "}
           <span className="text-gold-300 font-semibold">$49 photo rescue</span> to a complete
-          multi-session family legacy, produced entirely remotely.
+          multi-session family legacy, produced entirely remotely&hellip;
+        </p>
+        <p className="mx-auto mt-6 font-serif text-xl sm:text-2xl italic text-gold-300">
+          Forever Memoirs tells Stories.
         </p>
 
         <div className="mt-10 flex items-center justify-center">
