@@ -3,6 +3,7 @@ import { BeforeAfterSlider } from "../components/BeforeAfterSlider";
 import { OfferLadder } from "../components/OfferLadder";
 import { CinematicShowcase } from "../components/CinematicShowcase";
 import { RestorationPipeline } from "../components/RestorationPipeline";
+import { PrintsMenu } from "../components/PrintsMenu";
 import { TrustAndFAQ } from "../components/TrustAndFAQ";
 import { WaitlistForm } from "../components/WaitlistForm";
 
@@ -89,10 +90,20 @@ export default function Home() {
         </div>
 
         <BeforeAfterSlider />
+
+        <p className="mt-8 text-center text-sm text-parchment-200/70">
+          Want it on your wall?{" "}
+          <Link href="/#prints" className="text-gold-300 hover:underline">
+            See physical prints →
+          </Link>
+        </p>
       </section>
 
       {/* The 5-Step Pipeline */}
       <RestorationPipeline />
+
+      {/* Physical Prints */}
+      <PrintsMenu />
 
       {/* Cinematic Documentary Showcase */}
       <section className="mx-auto max-w-6xl px-6 py-20 relative z-10">

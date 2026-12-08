@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { PRINT_FAMILIES, formatPrice } from "@/lib/prints";
 
 interface TierOption {
   id: string;
@@ -80,6 +81,8 @@ function OrderContent() {
   const [fileCount, setFileCount] = useState<number>(0);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  // Physical print add-ons: per family, the chosen size label ("" = none) and qty.
+  const [printChoices, setPrintChoices] = useState<Record<string, { size: string; qty: number; dims?: string }>>({});
 
   useEffect(() => {
     const tierParam = searchParams.get("tier");
@@ -89,6 +92,29 @@ function OrderContent() {
   }, [searchParams]);
 
   const activeTier = TIERS.find((t) => t.id === selectedTier) || TIERS[0];
+
+  // Physical prints requested with this order.
+  const printLines = PRINT_FAMILIES.flatMap((family) => {
+    const choice = printChoices[family.id];
+    if (!choice || !choice.size) return [];
+    if (choice.size === "__custom") {
+      const dims = (choice.dims ?? "").trim();
+      return [{
+        family: family.name,
+        label: dims ? `Custom size ${dims}` : "Custom size (dimensions to confirm)",
+        qty: choice.qty,
+        price: null as number | null,
+        total: 0,
+        custom: true,
+      }];
+    }
+    const size = family.sizes.find((s) => s.label === choice.size);
+    if (!size) return [];
+    return [{ family: family.name, label: size.label, qty: choice.qty, price: size.price as number | null, total: size.price * choice.qty, custom: false }];
+  });
+  const hasCustomPrints = printLines.some((l) => l.custom);
+  const printsTotal = printLines.reduce((sum, l) => sum + l.total, 0);
+  const tierPriceValue = Number((activeTier.price || "").replace(/[^0-9.]/g, "")) || 0;
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -165,11 +191,24 @@ function OrderContent() {
       return;
     }
 
+    const printsText =
+      printLines.length > 0
+        ? `Physical prints requested:\n${printLines
+            .map((l) =>
+              l.custom
+                ? `- ${l.family} ${l.label} x${l.qty} — price quoted on confirmation`
+                : `- ${l.family} ${l.label} x${l.qty} — ${formatPrice(l.total)}`
+            )
+            .join("\n")}\nPrints subtotal: ${formatPrice(printsTotal)}${hasCustomPrints ? " (custom sizes quoted on confirmation)" : ""}`
+        : "";
+    const baseNotes = String(formData.get("notes") ?? "").trim();
+    const notes = [baseNotes, printsText].filter(Boolean).join("\n\n");
+
     const data = {
       name: formData.get("name"),
       email: formData.get("email"),
       tier: selectedTier,
-      notes: formData.get("notes"),
+      notes,
       fileCount: fileCount,
       photoKeys,
       // Legal consent flags — Launch Document Section B items 8 & 9. The
@@ -222,6 +261,14 @@ function OrderContent() {
             <span>Estimated Turnaround</span>
             <span className="text-parchment-100 font-medium">{activeTier.turnaround}</span>
           </div>
+          {printLines.length > 0 && (
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>Physical Prints</span>
+              <span className="text-parchment-100 font-medium text-right">
+                {printLines.map((l) => `${l.family} ${l.label} ×${l.qty}`).join(", ")}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between pt-1 text-gold-300 font-semibold">
             <span>Satisfaction Guarantee</span>
             <span>100% Love It or $0</span>
@@ -372,10 +419,111 @@ function OrderContent() {
               )}
             </div>
 
-            {/* Step 4: Story & Preservation Notes */}
+            {/* Step 4: Physical Prints (optional) */}
+            <div className="space-y-3 pt-2 border-t border-white/5">
+              <div className="flex items-center justify-between gap-3">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gold-300">
+                  4. Add Physical Prints (Optional)
+                </label>
+                <Link href="/#prints" target="_blank" className="shrink-0 text-[11px] text-gold-300 hover:underline">
+                  See all sizes &amp; prices →
+                </Link>
+              </div>
+              <p className="text-[11px] text-parchment-200/50 leading-relaxed">
+                Your restored photo, printed museum-grade and shipped to your door — or
+                straight to someone you love. Prices include standard US shipping. Sizes are width × height.
+              </p>
+              <div className="space-y-2.5">
+                {PRINT_FAMILIES.map((family) => {
+                  const choice = printChoices[family.id] ?? { size: "", qty: 1 };
+                  return (
+                    <div key={family.id} className="rounded-2xl border border-white/10 bg-ink-900/50 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="text-sm font-semibold text-parchment-100">{family.name}</div>
+                          <div className="text-[11px] text-parchment-200/50">{family.tagline}</div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={choice.size}
+                            onChange={(e) =>
+                              setPrintChoices((prev) => ({
+                                ...prev,
+                                [family.id]: { size: e.target.value, qty: prev[family.id]?.qty ?? 1 },
+                              }))
+                            }
+                            aria-label={`${family.name} size`}
+                            className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2 text-sm text-parchment-100 focus:border-gold-400 focus:outline-none"
+                          >
+                            <option value="">No print</option>
+                            {family.sizes.map((s) => (
+                              <option key={s.label} value={s.label}>
+                                {s.label} — {formatPrice(s.price)}
+                              </option>
+                            ))}
+                            <option value="__custom">Custom size — we quote it</option>
+                          </select>
+                          {choice.size === "__custom" && (
+                            <input
+                              type="text"
+                              value={choice.dims ?? ""}
+                              onChange={(e) =>
+                                setPrintChoices((prev) => ({
+                                  ...prev,
+                                  [family.id]: { ...prev[family.id], size: "__custom", qty: prev[family.id]?.qty ?? 1, dims: e.target.value },
+                                }))
+                              }
+                              placeholder="e.g. 24 wide × 48 high"
+                              aria-label={`${family.name} custom dimensions`}
+                              className="w-28 rounded-xl border border-white/15 bg-ink-900 px-3 py-2 text-sm text-parchment-100 placeholder:text-parchment-200/30 focus:border-gold-400 focus:outline-none"
+                            />
+                          )}
+                          {choice.size && (
+                            <select
+                              value={choice.qty}
+                              onChange={(e) =>
+                                setPrintChoices((prev) => ({
+                                  ...prev,
+                                  [family.id]: { size: prev[family.id]?.size ?? "", qty: Number(e.target.value) },
+                                }))
+                              }
+                              aria-label={`${family.name} quantity`}
+                              className="rounded-xl border border-white/15 bg-ink-900 px-3 py-2 text-sm text-parchment-100 focus:border-gold-400 focus:outline-none"
+                            >
+                              {[1, 2, 3, 4, 5].map((q) => (
+                                <option key={q} value={q}>
+                                  Qty {q}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {(printsTotal > 0 || hasCustomPrints) && (
+                <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 px-4 py-3 text-sm space-y-1">
+                  {printsTotal > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-parchment-200/80">Prints subtotal</span>
+                      <span className="font-serif font-bold text-gold-300">{formatPrice(printsTotal)}</span>
+                    </div>
+                  )}
+                  {hasCustomPrints && (
+                    <div className="text-xs text-parchment-200/60">
+                      Custom sizes are quoted on confirmation — no charge until you approve the price.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Step 5: Story & Preservation Notes */}
             <div className="space-y-2 pt-2 border-t border-white/5">
               <label className="block text-xs font-semibold uppercase tracking-wider text-gold-300">
-                4. Family Story &amp; Damage Details
+                5. Family Story &amp; Damage Details
               </label>
               <textarea
                 name="notes"
@@ -401,7 +549,7 @@ function OrderContent() {
                 TODO in src/app/api/order/route.ts). */}
             <div className="space-y-3 pt-2 border-t border-white/5">
               <label className="block text-xs font-semibold uppercase tracking-wider text-gold-300">
-                5. Your Agreement
+                6. Your Agreement
               </label>
               <label className="flex items-start gap-3 cursor-pointer text-xs text-parchment-200/70 leading-relaxed">
                 <input
@@ -488,6 +636,31 @@ function OrderContent() {
                 </div>
               </div>
             </div>
+
+            {printLines.length > 0 && (
+              <div className="border-t border-white/5 pt-4 space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-gold-300">
+                  Physical Prints
+                </div>
+                {printLines.map((l) => (
+                  <div key={l.family} className="flex justify-between text-xs text-parchment-200/70">
+                    <span>
+                      {l.family} {l.label} ×{l.qty}
+                    </span>
+                    <span className="text-parchment-100">{l.custom ? "Quoted" : formatPrice(l.total)}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between border-t border-white/5 pt-2 text-sm font-semibold">
+                  <span className="text-parchment-100">Order total</span>
+                  <span className="font-serif text-gold-300">{formatPrice(tierPriceValue + printsTotal)}</span>
+                </div>
+                {hasCustomPrints && (
+                  <div className="text-[11px] text-parchment-200/50">
+                    Custom sizes are quoted on confirmation and added to your total then.
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="border-t border-white/5 pt-4 space-y-2.5 text-xs text-parchment-200/70">
               <div className="flex items-center gap-2">
