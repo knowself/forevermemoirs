@@ -71,9 +71,13 @@ const TIERS: TierOption[] = [
   },
 ];
 
-// $49 Memory Rescue checkout — Stripe payment link (Derivative Genius account).
-// Created Dec 8, 2026: product prod_Vm5GydwkMtAkzi, $49 one-time, tax off.
-const RESCUE_PAY_URL = "https://buy.stripe.com/5kQ28q85h9I70Yl1fWfjG02";
+// One-payment checkout for Memory Rescue orders (Joe, Dec 8, 2026: one
+// payment for restoration + prints). The confirmation screen calls
+// POST /api/checkout, which builds a per-order Stripe Checkout Session
+// for the order's exact combined total — a fixed payment link cannot
+// carry a total that changes with every order's print choices. The old
+// fixed $49 link (buy.stripe.com/5kQ28q85h9I70Yl1fWfjG02) is retired
+// by this change; LifeCharts keeps its own link.
 
 function OrderContent() {
   const searchParams = useSearchParams();
@@ -87,6 +91,14 @@ function OrderContent() {
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   // Physical print add-ons: per family, the chosen size label ("" = none) and qty.
   const [printChoices, setPrintChoices] = useState<Record<string, { size: string; qty: number; dims?: string }>>({});
+  // Order identity captured from POST /api/order, so the checkout session
+  // can reference the real order (its id is a uuid, or null with no DB).
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const [orderName, setOrderName] = useState("");
+  const [orderEmail, setOrderEmail] = useState("");
+  // One-payment checkout state on the confirmation screen.
+  const [checkoutStatus, setCheckoutStatus] = useState<"idle" | "creating" | "error">("idle");
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
     const tierParam = searchParams.get("tier");
@@ -224,15 +236,78 @@ function OrderContent() {
       confirmedPhotoRights: formData.get("confirmedPhotoRights") === "on",
     };
 
+    // Remember who ordered, so the confirmation screen's checkout can
+    // reference the real order (its id is a uuid from /api/order, or null
+    // with no database configured — checkout still works without it).
+    setOrderName(String(formData.get("name") ?? ""));
+    setOrderEmail(String(formData.get("email") ?? ""));
+
     try {
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (res.ok) {
+        try {
+          const result = await res.json();
+          if (result?.orderId) setOrderId(String(result.orderId));
+        } catch {
+          // Order saved without an id to reference; checkout proceeds anyway.
+        }
+      }
       setStatus(res.ok ? "done" : "error");
     } catch {
       setStatus("error");
+    }
+  }
+
+  // One-payment checkout: POST /api/checkout builds a per-order Stripe
+  // Checkout Session for the exact combined total and we redirect the
+  // customer to it. Nothing is charged until this runs.
+  async function startCheckout() {
+    if (checkoutStatus === "creating") return;
+    setCheckoutStatus("creating");
+    setCheckoutError(null);
+    const printSelections = Object.entries(printChoices)
+      .filter(([, choice]) => choice.size)
+      .map(([familyId, choice]) => ({ familyId, size: choice.size, qty: choice.qty }));
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tier: "rescue",
+          orderId,
+          name: orderName,
+          email: orderEmail,
+          prints: printSelections,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.ok && result?.url) {
+        window.location.href = result.url;
+        return;
+      }
+      if (result?.error === "custom_quote_required") {
+        setCheckoutError(
+          "Your order includes custom-size prints, which we quote first. We will email your quote — once you approve it, we will send one payment link for the whole order. Nothing has been charged."
+        );
+      } else if (res.status === 503) {
+        setCheckoutError(
+          "Checkout is not switched on yet — we will send your payment link by email. Your order is received and nothing has been charged."
+        );
+      } else {
+        setCheckoutError(
+          "Checkout could not be started. Please try again — your order is received and nothing has been charged."
+        );
+      }
+      setCheckoutStatus("error");
+    } catch {
+      setCheckoutError(
+        "Checkout could not be started. Please try again — your order is received and nothing has been charged."
+      );
+      setCheckoutStatus("error");
     }
   }
 
@@ -273,6 +348,12 @@ function OrderContent() {
               </span>
             </div>
           )}
+          {printLines.length > 0 && (
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>Total to pay — one payment</span>
+              <span className="text-gold-300 font-semibold">{formatPrice(tierPriceValue + printsTotal)}</span>
+            </div>
+          )}
           <div className="flex justify-between pt-1 text-gold-300 font-semibold">
             <span>Satisfaction Guarantee</span>
             <span>100% Love It or $0</span>
@@ -281,23 +362,45 @@ function OrderContent() {
 
         {selectedTier === "rescue" && (
           <div className="mt-8 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-6 max-w-md mx-auto text-left">
-            <div className="font-serif text-lg font-bold text-parchment-100">
-              Pay $49 to start your restoration
-            </div>
-            <p className="mt-1 text-xs text-parchment-200/70 leading-relaxed">
-              Secure checkout by card. Covered by our Love It Or $0 pledge — if
-              you don&apos;t love the restoration, we refund you in full.
-              {printLines.length > 0 &&
-                " Prints, if any, are billed separately after confirmation."}
-            </p>
-            <a
-              href={RESCUE_PAY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex rounded-full bg-gold-500 px-8 py-3 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/20"
-            >
-              Pay $49 securely →
-            </a>
+            {hasCustomPrints ? (
+              <>
+                <div className="font-serif text-lg font-bold text-parchment-100">
+                  Your custom prints are quoted first
+                </div>
+                <p className="mt-1 text-xs text-parchment-200/70 leading-relaxed">
+                  Your order includes custom-size prints, which we quote before
+                  anything is charged. We will email your quote — once you
+                  approve it, we will send one payment link for the whole
+                  order: restoration plus prints, paid once. No charge is
+                  made now.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="font-serif text-lg font-bold text-parchment-100">
+                  Pay {formatPrice(tierPriceValue + printsTotal)} — one payment for everything
+                </div>
+                <p className="mt-1 text-xs text-parchment-200/70 leading-relaxed">
+                  One payment covers your restoration ({formatPrice(tierPriceValue)})
+                  {printsTotal > 0 && ` and your prints (${formatPrice(printsTotal)})`}.
+                  Secure checkout by card. Covered by our Love It Or $0 pledge — if
+                  you don&apos;t love the restoration, we refund you in full.
+                </p>
+                <button
+                  type="button"
+                  onClick={startCheckout}
+                  disabled={checkoutStatus === "creating"}
+                  className="mt-4 inline-flex rounded-full bg-gold-500 px-8 py-3 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/20 disabled:opacity-50"
+                >
+                  {checkoutStatus === "creating"
+                    ? "Preparing secure checkout…"
+                    : `Pay ${formatPrice(tierPriceValue + printsTotal)} securely →`}
+                </button>
+                {checkoutError && (
+                  <p className="mt-3 text-xs text-red-400 leading-relaxed">{checkoutError}</p>
+                )}
+              </>
+            )}
           </div>
         )}
 
@@ -639,7 +742,11 @@ function OrderContent() {
 
               {selectedTier === "rescue" && status === "idle" && (
                 <p className="text-center text-[11px] text-gold-300/80">
-                  After you submit, pay $49 securely on your confirmation page to start your restoration.
+                  {hasCustomPrints
+                    ? "After you submit, we will quote your custom-size prints first — then one payment covers the restoration and prints together."
+                    : printsTotal > 0
+                      ? `After you submit, pay once on your confirmation page — $49 for the restoration plus your prints (${formatPrice(tierPriceValue + printsTotal)} total).`
+                      : "After you submit, pay $49 securely on your confirmation page to start your restoration."}
                 </p>
               )}
             </div>
