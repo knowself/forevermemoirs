@@ -103,12 +103,15 @@ export default function Terms() {
           </section>
 
           {/* 5. REFUND — the "Love it or $0" pledge, in binding form.
-              JOE DECISION (with lawyer): confirm refund mechanics and timing. */}
+              JOE APPROVED Dec 8, 2026: pledge covers the restoration only;
+              prints are final sale once printed. */}
           <section className="space-y-3">
             <h2 className="font-serif text-2xl font-bold text-parchment-100">5. The Love-It-Or-$0 guarantee</h2>
             <p>
-              If our work does not meet your expectations, tell us within 14 days of delivery and you
-              do not pay — or we refund what you paid, in full. No questions, no arguments. If we look
+              If our restoration work does not meet your expectations, tell us within 14 days of delivery and you
+              do not pay for the restoration — or we refund the restoration fee in full. No questions, no arguments.
+              Physical prints are final sale once printed — our print partner accepts no returns — but if anything
+              isn&apos;t right, we&apos;ll do everything we can to make it right. If we look
               at your photo and honestly cannot restore it, we will tell you straight and charge you
               nothing, before any work begins.
             </p>
