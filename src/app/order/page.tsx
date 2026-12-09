@@ -355,8 +355,8 @@ function OrderContent() {
             </div>
           )}
           <div className="flex justify-between pt-1 text-gold-300 font-semibold">
-            <span>Satisfaction Guarantee</span>
-            <span>100% Love It or $0</span>
+            <span>{printLines.length > 0 || hasCustomPrints ? "Our Promise" : "Satisfaction Guarantee"}</span>
+            <span>{printLines.length > 0 || hasCustomPrints ? "We'll do everything we can to make it right" : "100% Love It or $0"}</span>
           </div>
         </div>
 
@@ -383,8 +383,9 @@ function OrderContent() {
                 <p className="mt-1 text-xs text-parchment-200/70 leading-relaxed">
                   One payment covers your restoration ({formatPrice(tierPriceValue)})
                   {printsTotal > 0 && ` and your prints (${formatPrice(printsTotal)})`}.
-                  Secure checkout by card. Covered by our Love It Or $0 pledge — if
-                  you don&apos;t love the restoration, we refund you in full.
+                  Secure checkout by card. {printsTotal > 0
+                    ? "If anything isn't right, we'll do everything we can to make it right."
+                    : "Covered by our Love It Or $0 pledge — if you don't love the restoration, we refund you in full."}
                 </p>
                 <button
                   type="button"
@@ -737,7 +738,9 @@ function OrderContent() {
               )}
 
               <p className="text-center text-[11px] text-parchment-200/40">
-                🔒 No upfront payment required until our restorer confirms your file. Love it or pay $0.
+                🔒 No upfront payment required until our restorer confirms your file. {printsTotal > 0 || hasCustomPrints
+                  ? "We'll do everything we can to make it right."
+                  : "Love it or pay $0."}
               </p>
 
               {selectedTier === "rescue" && status === "idle" && (
