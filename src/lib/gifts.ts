@@ -74,6 +74,18 @@ export const GIFT_TIERS: GiftTier[] = [
     giftBlurb:
       "The definitive film of a life: multi-session interviews and full archival treatment in a 25–35 minute biography.",
   },
+  {
+    id: "lifecharts",
+    name: "LifeCharts 2.0",
+    price: "$297",
+    amountCents: 29700,
+    unit: "per year",
+    turnaround: "Annual Cut",
+    badge: "A Year of Memories",
+    desc: "Annual family video diary vault with year-end cinematic documentary cut.",
+    giftBlurb:
+      "A full year of LifeCharts: family videos and milestones all year, woven into a 10–12 minute year-end film, with quarterly highlight reels.",
+  },
 ];
 
 export function giftTierById(id: string): GiftTier | undefined {
