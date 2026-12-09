@@ -6,6 +6,7 @@ import Link from "next/link";
 
 interface Cert {
   code: string;
+  tier: string;
   tierName: string;
   price: string;
   giftBlurb: string;
@@ -69,6 +70,13 @@ function SuccessContent() {
             We&apos;re confirming your payment — your certificate activates in
             a moment. Your code below still works: it activates automatically
             once payment confirms.
+          </p>
+        )}
+        {cert.tier === "lifecharts" && (
+          <p className="text-sm text-parchment-200/70 max-w-xl mx-auto leading-relaxed">
+            {cert.recipientName} redeems it at forevermemoirs.com/redeem —
+            their private vault is set up automatically, and the welcome email
+            follows with the folder link and what to send first.
           </p>
         )}
       </div>

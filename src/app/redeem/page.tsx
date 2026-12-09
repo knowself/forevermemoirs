@@ -5,6 +5,7 @@ import Link from "next/link";
 
 interface Lookup {
   code: string;
+  tier: string;
   tierName: string;
   price: string;
   giftBlurb: string;
@@ -26,6 +27,10 @@ export default function RedeemPage() {
   const [redeemStatus, setRedeemStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [redeemError, setRedeemError] = useState("");
   const [orderTier, setOrderTier] = useState("");
+  const [vaultUrl, setVaultUrl] = useState("");
+  const [yearEnd, setYearEnd] = useState("");
+
+  const isLifeCharts = lookup?.tier === "lifecharts";
 
   async function onLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -67,6 +72,10 @@ export default function RedeemPage() {
     }
     const data = await res.json();
     setOrderTier(data.tier);
+    if (data.tier === "lifecharts") {
+      setVaultUrl(data.vaultUrl || "");
+      setYearEnd(data.endDate || "");
+    }
     setRedeemStatus("done");
   }
 
@@ -85,22 +94,47 @@ export default function RedeemPage() {
       </div>
 
       {redeemStatus === "done" ? (
-        <div className="rounded-3xl border border-gold-500/40 bg-ink-950/70 p-8 text-center space-y-4">
-          <div className="text-4xl">✨</div>
-          <h2 className="font-serif text-2xl font-bold text-parchment-100">
-            Your gift is redeemed!
-          </h2>
-          <p className="text-sm text-parchment-200/70 leading-relaxed">
-            Your {lookup?.tierName} is ready. The next step is uploading your
-            photos so our studio can begin.
-          </p>
-          <Link
-            href={`/order?tier=${orderTier}`}
-            className="inline-block rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-8 py-3.5 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25"
-          >
-            Upload my photos →
-          </Link>
-        </div>
+        orderTier === "lifecharts" ? (
+          <div className="rounded-3xl border border-gold-500/40 bg-ink-950/70 p-8 text-center space-y-4">
+            <div className="text-4xl">🎬</div>
+            <h2 className="font-serif text-2xl font-bold text-parchment-100">
+              Your LifeCharts year has started!
+            </h2>
+            <p className="text-sm text-parchment-200/70 leading-relaxed">
+              Your private vault is ready — your family&apos;s folder for the
+              year{yearEnd ? `, running until ${yearEnd}` : ""}. Your welcome
+              email is on its way, with the folder link and what to send
+              first.
+            </p>
+            {vaultUrl && (
+              <a
+                href={vaultUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-8 py-3.5 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25"
+              >
+                Open my family vault →
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-gold-500/40 bg-ink-950/70 p-8 text-center space-y-4">
+            <div className="text-4xl">✨</div>
+            <h2 className="font-serif text-2xl font-bold text-parchment-100">
+              Your gift is redeemed!
+            </h2>
+            <p className="text-sm text-parchment-200/70 leading-relaxed">
+              Your {lookup?.tierName} is ready. The next step is uploading your
+              photos so our studio can begin.
+            </p>
+            <Link
+              href={`/order?tier=${orderTier}`}
+              className="inline-block rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-8 py-3.5 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25"
+            >
+              Upload my photos →
+            </Link>
+          </div>
+        )
       ) : !lookup ? (
         <form
           onSubmit={onLookup}
@@ -168,8 +202,17 @@ export default function RedeemPage() {
               className="rounded-3xl border border-white/10 bg-ink-950/70 p-8 space-y-4"
             >
               <h2 className="font-serif text-lg font-bold text-parchment-100">
-                Redeem it — tell us where to reach you
+                {isLifeCharts
+                  ? "Start your LifeCharts year"
+                  : "Redeem it — tell us where to reach you"}
               </h2>
+              {isLifeCharts && (
+                <p className="text-sm text-parchment-200/70 leading-relaxed">
+                  Redeeming starts your year: we&apos;ll set up your
+                  family&apos;s private vault and email your welcome, with the
+                  folder link and what to send first.
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block">
                   <span className="text-xs font-medium text-parchment-200/70">Your name</span>
@@ -200,13 +243,15 @@ export default function RedeemPage() {
                   <a href="/terms" target="_blank" className="text-gold-300 underline">Terms of Service</a>.
                 </span>
               </label>
-              <label className="flex items-start gap-3 text-xs text-parchment-200/80 leading-relaxed cursor-pointer">
-                <input type="checkbox" name="confirmedPhotoRights" required className="mt-0.5 h-4 w-4 accent-yellow-600" />
-                <span>
-                  I confirm I have the right to share the photos I upload and agree to the{" "}
-                  <a href="/release" target="_blank" className="text-gold-300 underline">photo release</a>.
-                </span>
-              </label>
+              {!isLifeCharts && (
+                <label className="flex items-start gap-3 text-xs text-parchment-200/80 leading-relaxed cursor-pointer">
+                  <input type="checkbox" name="confirmedPhotoRights" required className="mt-0.5 h-4 w-4 accent-yellow-600" />
+                  <span>
+                    I confirm I have the right to share the photos I upload and agree to the{" "}
+                    <a href="/release" target="_blank" className="text-gold-300 underline">photo release</a>.
+                  </span>
+                </label>
+              )}
               {redeemStatus === "error" && (
                 <p className="text-sm text-red-400">{redeemError}</p>
               )}
@@ -215,7 +260,11 @@ export default function RedeemPage() {
                 disabled={redeemStatus === "sending"}
                 className="w-full rounded-full bg-gradient-to-r from-gold-500 to-gold-400 py-3.5 text-sm font-semibold text-ink-950 hover:brightness-110 disabled:opacity-60"
               >
-                {redeemStatus === "sending" ? "Redeeming…" : "Redeem my gift"}
+                {redeemStatus === "sending"
+                  ? "Redeeming…"
+                  : isLifeCharts
+                    ? "Start my LifeCharts year"
+                    : "Redeem my gift"}
               </button>
             </form>
           )}
