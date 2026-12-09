@@ -22,9 +22,11 @@ export default function OrderSuccess() {
       <p className="mx-auto mt-4 max-w-lg text-sm sm:text-base text-parchment-200/80 leading-relaxed">
         We have your payment, and your story is in master hands. Our archival
         director will reach out within 24 hours with your delivery timeline.
-        Prints, if any, ship after your restoration is complete. Covered by
-        our Love It Or $0 pledge — if you don&apos;t love the restoration, we
-        refund you in full.
+        Prints, if any, ship after your restoration is complete. Our Love It
+        Or $0 pledge covers the restoration — if you don&apos;t love it, we
+        refund the restoration in full. Prints are final sale once printed,
+        and if anything isn&apos;t right, we&apos;ll do everything we can to
+        make it right.
       </p>
       <div className="mt-10">
         <Link
