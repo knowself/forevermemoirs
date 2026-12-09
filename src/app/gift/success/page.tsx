@@ -57,12 +57,20 @@ function SuccessContent() {
       <div className="text-center space-y-3 mb-10">
         <div className="text-4xl">🎁</div>
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-parchment-100">
-          Gift reserved for {cert.recipientName}
+          Your gift for {cert.recipientName} is ready
         </h1>
         <p className="text-sm text-parchment-200/70 max-w-xl mx-auto leading-relaxed">
-          Your certificate is below. Print it, or forward it — and watch for our
-          email with your secure payment link when checkout opens.
+          Payment complete — your certificate is below. Print it, or forward
+          it to {cert.recipientName}. They can redeem it whenever
+          they&apos;re ready, even after the holidays.
         </p>
+        {cert.status === "pending_payment" && (
+          <p className="text-sm text-gold-300 max-w-xl mx-auto leading-relaxed">
+            We&apos;re confirming your payment — your certificate activates in
+            a moment. Your code below still works: it activates automatically
+            once payment confirms.
+          </p>
+        )}
       </div>
 
       {/* The certificate */}

@@ -29,10 +29,11 @@ export const orders = pgTable("orders", {
 // --- Gift certificates (Q4 gifting) ---
 // A buyer purchases a tier as a gift; the recipient redeems the code after
 // the holidays (or whenever they're ready) and the redemption creates a
-// normal order row. Payment is NOT wired yet — certificates are created with
-// status "pending_payment" and a Stripe checkout/webhook will flip them to
-// "issued" (see POST /api/gift). Until then this table doubles as the
-// committed-buyer lead list for launch day.
+// normal order row. Certificates are created with status "pending_payment";
+// POST /api/gift starts a Stripe Checkout Session and the webhook
+// (POST /api/webhooks/stripe) flips them to "issued" on payment success.
+// Rows still pending_payment are committed-buyer leads — checkout started
+// but not completed.
 export const giftCertificates = pgTable("gift_certificates", {
   id: uuid("id").defaultRandom().primaryKey(),
   // Human-readable code, e.g. "FM-7X2K9P". Unique; shown on the certificate.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { GIFT_TIERS } from "@/lib/gifts";
 
@@ -9,7 +9,6 @@ type Status = "idle" | "sending" | "error";
 
 function GiftContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const initialTier = searchParams.get("tier") || "videopostcard";
 
   const [tierId, setTierId] = useState(
@@ -61,7 +60,14 @@ function GiftContent() {
       return;
     }
     const data = await res.json();
-    router.push(`/gift/success?code=${encodeURIComponent(data.code)}`);
+    if (typeof data.checkoutUrl === "string" && data.checkoutUrl) {
+      // Paid checkout happens on Stripe; Stripe returns the buyer to
+      // /gift/success?code=... after payment.
+      window.location.href = data.checkoutUrl;
+      return;
+    }
+    setStatus("error");
+    setErrorMsg("Checkout could not be started. Please try again.");
   }
 
   return (
@@ -229,8 +235,9 @@ function GiftContent() {
               <a href="/terms" target="_blank" className="text-gold-300 underline">
                 Terms of Service
               </a>
-              . I understand online payment opens soon and my gift reservation
-              holds my recipient&apos;s certificate until checkout is complete.
+              . I understand my gift certificate is issued once payment
+              completes, and my recipient can redeem it whenever they&apos;re
+              ready.
             </span>
           </label>
 
@@ -244,12 +251,12 @@ function GiftContent() {
             className="w-full rounded-full bg-gradient-to-r from-gold-500 to-gold-400 py-4 text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25 active:scale-[0.99] disabled:opacity-60"
           >
             {status === "sending"
-              ? "Reserving your gift…"
-              : `Reserve this gift — ${active.price} ${active.name}`}
+              ? "Starting secure checkout…"
+              : `Buy this gift — ${active.price} ${active.name}`}
           </button>
           <p className="text-center text-[11px] text-parchment-200/50">
-            No payment due today. We&apos;ll email your secure payment link the moment
-            checkout opens — your recipient&apos;s certificate is reserved now.
+            You&apos;ll pay securely with Stripe. Your recipient&apos;s
+            certificate is ready right after payment — print it or forward it.
           </p>
         </section>
       </form>

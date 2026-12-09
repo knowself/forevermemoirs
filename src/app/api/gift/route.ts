@@ -3,15 +3,16 @@ import { eq } from "drizzle-orm";
 import { db, giftCertificates } from "@/lib/db";
 import { giftTierById, generateGiftCode, GIFT_POLICY_VERSION } from "@/lib/gifts";
 
-// POST /api/gift — create a gift certificate (reservation).
+// POST /api/gift — create a gift certificate and start Stripe Checkout.
 //
-// PAYMENT SEAM: Stripe is not wired yet (FM Door: DBA -> Columbia Bank ->
-// Stripe). This endpoint records the buyer's committed intent with status
-// "pending_payment" and returns the certificate immediately so the buyer can
-// preview/print it. When Stripe checkout lands:
-//   1. Create the checkout session here (or on the client) for amountCents.
-//   2. A Stripe webhook flips the certificate to "issued" on payment success.
-// Until then, treat this table as the committed-buyer lead list.
+// The certificate is recorded first with status "pending_payment", then a
+// Stripe Checkout Session is created for the tier's server-side price
+// (amountCents from GIFT_TIERS — a client-sent amount is never trusted).
+// The buyer pays on Stripe; success returns to /gift/success?code=... and
+// the Stripe webhook (POST /api/webhooks/stripe) flips the certificate to
+// "issued" on checkout.session.completed. Cancel returns to /gift — the
+// reservation stays pending_payment, so nothing is lost and the buyer can
+// try again. Until the webhook fires, the row is a committed-buyer lead.
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -106,12 +107,103 @@ export async function POST(req: Request) {
     // EMAIL SEAM: when buyer-email sending is configured (Postmark/Resend via
     // joe@forevermemoirs.com), send the buyer their receipt here and schedule
     // the recipient's certificate for deliverAt. Until then the buyer prints
-    // or forwards the certificate from /gift/success.
+    // or forwards the certificate from /gift/success after paying.
     console.log(
       `[gift-email-seam] Would email receipt to ${cert.buyerEmail} and ` +
         `certificate to ${cert.recipientEmail} ` +
         (cert.deliverAt ? `scheduled for ${cert.deliverAt.toISOString()}` : "immediately")
     );
+
+    // Start Stripe Checkout for the tier's server-side price. The
+    // certificate row already exists as pending_payment, so if Stripe is
+    // unreachable the reservation is still saved and the buyer can retry —
+    // the code comes back in the error response so nothing is lost.
+    const SITE_URL = "https://www.forevermemoirs.com";
+    const secretKey = process.env.STRIPE_SECRET_KEY;
+    if (!secretKey) {
+      return NextResponse.json(
+        {
+          error: "checkout_not_configured",
+          message:
+            "Checkout is not configured yet. Your gift is reserved — we will email your payment link.",
+          code: cert.code,
+          amountCents: giftTier.amountCents,
+          currency: "usd",
+        },
+        { status: 503 }
+      );
+    }
+
+    const params = new URLSearchParams();
+    params.set("mode", "payment");
+    params.set(
+      "success_url",
+      `${SITE_URL}/gift/success?code=${encodeURIComponent(cert.code)}`
+    );
+    params.set("cancel_url", `${SITE_URL}/gift?tier=${giftTier.id}`);
+    params.set("customer_email", cert.buyerEmail);
+    params.set("client_reference_id", cert.code);
+    params.set("metadata[giftCode]", cert.code);
+    params.set("metadata[tier]", giftTier.id);
+    params.set("metadata[buyer_email]", cert.buyerEmail);
+    params.set("metadata[recipient_email]", cert.recipientEmail);
+    params.set("line_items[0][price_data][currency]", "usd");
+    params.set(
+      "line_items[0][price_data][product_data][name]",
+      `ForeverMemoirs gift certificate — ${giftTier.name} for ${cert.recipientName}`
+    );
+    params.set(
+      "line_items[0][price_data][unit_amount]",
+      String(giftTier.amountCents)
+    );
+    params.set("line_items[0][quantity]", "1");
+
+    let stripeRes: Response;
+    try {
+      stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: params.toString(),
+      });
+    } catch {
+      return NextResponse.json(
+        {
+          error: "Could not reach Stripe. Please try again.",
+          code: cert.code,
+        },
+        { status: 502 }
+      );
+    }
+    if (!stripeRes.ok) {
+      // Log Stripe's detail server-side only; never leak it to the browser.
+      const detail = await stripeRes.text();
+      console.error(
+        "Stripe gift checkout session failed:",
+        stripeRes.status,
+        detail.slice(0, 300)
+      );
+      return NextResponse.json(
+        {
+          error: "Checkout could not be started. Please try again.",
+          code: cert.code,
+        },
+        { status: 502 }
+      );
+    }
+    const session = (await stripeRes.json()) as { url?: unknown };
+    if (typeof session?.url !== "string" || !session.url) {
+      console.error("Stripe gift session created without a URL");
+      return NextResponse.json(
+        {
+          error: "Checkout could not be started. Please try again.",
+          code: cert.code,
+        },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({
       ok: true,
@@ -122,8 +214,9 @@ export async function POST(req: Request) {
       recipientName: cert.recipientName,
       message: cert.message,
       status: cert.status,
-      paymentNote:
-        "Gift reserved. Online payment opens soon — we'll email your payment link before the holidays.",
+      checkoutUrl: session.url,
+      amountCents: giftTier.amountCents,
+      currency: "usd",
     });
   } catch (error) {
     console.error("Failed to create gift certificate:", error);
