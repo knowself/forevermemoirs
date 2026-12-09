@@ -261,7 +261,7 @@ export async function sendContactEmail(input: ContactEmailInput): Promise<void> 
     },
     body: JSON.stringify({
       From: fromAddress(),
-      To: "joe.terry@gmail.com",
+      To: "joe@derivativegenius.com",
       ReplyTo: input.email,
       Subject: subject,
       TextBody: textBody,
