@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { track } from "@vercel/analytics";
 import { PRINT_FAMILIES, formatPrice } from "@/lib/prints";
 
 interface TierOption {
@@ -272,6 +273,12 @@ function OrderContent() {
     const printSelections = Object.entries(printChoices)
       .filter(([, choice]) => choice.size)
       .map(([familyId, choice]) => ({ familyId, size: choice.size, qty: choice.qty }));
+    // Funnel event: Pay clicked on the confirmation screen. Amount and print
+    // count only — no personal data.
+    track("order_pay_click", {
+      amount_cents: Math.round((tierPriceValue + printsTotal) * 100),
+      prints: printSelections.length,
+    });
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",

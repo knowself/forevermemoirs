@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TrackedJoinLink from "../../components/TrackedJoinLink";
 
 export const metadata: Metadata = {
   title: "LifeCharts 2.0 — Annual Family Video Diary | ForeverMemoirs",
@@ -88,12 +89,13 @@ export default function LifeCharts() {
             full of clips nobody ever watches.
           </p>
           <div className="pt-2 flex flex-col items-center gap-3">
-            <Link
+            <TrackedJoinLink
               href={JOIN_URL}
+              location="hero"
               className="rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-8 py-4 text-sm sm:text-base font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25 active:scale-95 transition-all min-h-[52px] inline-flex items-center"
             >
               Join LifeCharts 2.0 ($297/yr)
-            </Link>
+            </TrackedJoinLink>
             <Link
               href="/gift?tier=lifecharts"
               className="text-sm font-medium text-gold-300/80 hover:text-gold-300 transition-colors"
@@ -176,12 +178,13 @@ export default function LifeCharts() {
                   yours forever.
                 </p>
               </div>
-              <Link
+              <TrackedJoinLink
                 href={JOIN_URL}
+                location="offer"
                 className="shrink-0 rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-7 py-3.5 text-center text-sm font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25 active:scale-95 transition-all min-h-[48px] inline-flex items-center justify-center"
               >
                 Join LifeCharts 2.0 ($297/yr)
-              </Link>
+              </TrackedJoinLink>
             </div>
           </div>
         </section>
@@ -226,12 +229,13 @@ export default function LifeCharts() {
             </p>
           </div>
           <div className="mt-12 text-center space-y-4">
-            <Link
+            <TrackedJoinLink
               href={JOIN_URL}
+              location="bottom"
               className="inline-flex min-h-[52px] items-center rounded-full bg-gradient-to-r from-gold-500 to-gold-400 px-8 py-4 text-sm sm:text-base font-semibold text-ink-950 hover:brightness-110 shadow-lg shadow-gold-500/25 active:scale-95 transition-all"
             >
               Join LifeCharts 2.0 ($297/yr)
-            </Link>
+            </TrackedJoinLink>
             <p className="text-sm text-parchment-200/60">
               Questions? Call{" "}
               <a
