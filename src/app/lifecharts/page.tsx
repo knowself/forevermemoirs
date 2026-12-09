@@ -245,12 +245,12 @@ export default function LifeCharts() {
                 (310) 379-9822
               </a>{" "}
               or write to{" "}
-              <a
-                href="mailto:joe@forevermemoirs.com"
+              <Link
+                href="/contact?topic=LifeCharts"
                 className="text-gold-300 hover:underline"
               >
-                joe@forevermemoirs.com
-              </a>
+                us
+              </Link>
               .
             </p>
           </div>

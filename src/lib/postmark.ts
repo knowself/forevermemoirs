@@ -99,3 +99,74 @@ function escapeHtml(s: string): string {
             : "&#39;"
   );
 }
+
+export interface ContactEmailInput {
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+}
+
+const CONTACT_TO = "joe@forevermemoirs.com";
+
+/**
+ * Email a /contact form submission to Joe. Throws on missing config or
+ * Postmark error — the caller must surface a 503, never a fake success.
+ * ReplyTo is the visitor's address so Joe can answer with one click.
+ */
+export async function sendContactEmail(input: ContactEmailInput): Promise<void> {
+  const token = process.env.POSTMARK_SERVER_TOKEN;
+  if (!token) {
+    throw new Error("POSTMARK_SERVER_TOKEN is not configured");
+  }
+
+  const subject = `[ForeverMemoirs contact] ${input.topic}`;
+  const textBody = [
+    `New message from the ForeverMemoirs contact form.`,
+    ``,
+    `Name:    ${input.name}`,
+    `Email:   ${input.email}`,
+    `Topic:   ${input.topic}`,
+    ``,
+    `Message:`,
+    `${input.message}`,
+    ``,
+    `— Reply to ${input.email} to answer.`,
+  ].join("\n");
+
+  const htmlBody = [
+    `<p>New message from the ForeverMemoirs contact form.</p>`,
+    `<p><strong>Name:</strong> ${escapeHtml(input.name)}<br/>`,
+    `<strong>Email:</strong> ${escapeHtml(input.email)}<br/>`,
+    `<strong>Topic:</strong> ${escapeHtml(input.topic)}</p>`,
+    `<p><strong>Message:</strong></p>`,
+    `<p>${escapeHtml(input.message).replace(/\n/g, "<br/>")}</p>`,
+    `<p>&mdash; Reply to ${escapeHtml(input.email)} to answer.</p>`,
+  ].join("\n");
+
+  const res = await fetch(POSTMARK_API, {
+    method: "POST",
+    headers: {
+      "X-Postmark-Server-Token": token,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      From: fromAddress(),
+      To: CONTACT_TO,
+      ReplyTo: input.email,
+      Subject: subject,
+      TextBody: textBody,
+      HtmlBody: htmlBody,
+      MessageStream: "outbound",
+      Tag: "contact-form",
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(
+      `Postmark send failed (${res.status}): ${detail.slice(0, 200)}`
+    );
+  }
+}

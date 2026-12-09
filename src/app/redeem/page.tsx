@@ -152,9 +152,9 @@ export default function RedeemPage() {
           {lookup.redeemed ? (
             <p className="text-center text-sm text-parchment-200/70">
               This gift has already been redeemed. If that wasn&apos;t you,{" "}
-              <a href="mailto:joe@forevermemoirs.com" className="text-gold-300 underline">
+              <Link href="/contact?topic=Something%20else" className="text-gold-300 underline">
                 contact us
-              </a>
+              </Link>
               .
             </p>
           ) : !lookup.redeemable ? (

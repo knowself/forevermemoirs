@@ -155,11 +155,11 @@ export default function Privacy() {
             <h2 className="font-serif text-2xl font-bold text-parchment-100">Deletion on request</h2>
             <p>
               You can ask us to delete everything we hold about you — photos, restorations, order
-              details — at any time, for any reason. Email{" "}
-              <a href="mailto:joe@forevermemoirs.com" className="text-gold-300 hover:underline">
-                joe@forevermemoirs.com
-              </a>{" "}
-              with the subject &ldquo;Delete my data,&rdquo; and the founder personally carries it out
+              details — at any time, for any reason. Send us a message through our{" "}
+              <Link href="/contact?topic=Delete%20my%20data" className="text-gold-300 hover:underline">
+                contact form
+              </Link>{" "}
+              with the topic &ldquo;Delete my data,&rdquo; and the founder personally carries it out
               within 14 days and confirms back to you in writing.
             </p>
           </section>

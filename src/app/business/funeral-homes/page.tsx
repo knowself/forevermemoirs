@@ -186,12 +186,12 @@ export default function FuneralHomes() {
 
         {/* CTA */}
         <div className="text-center space-y-4">
-          <a
-            href="mailto:joe@forevermemoirs.com?subject=Funeral%20home%20partnership%20—%20Memorial%20Tribute%20Films"
+          <Link
+            href="/contact?topic=Funeral%20home%20partnership"
             className="inline-block rounded-full bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600 px-8 py-3.5 font-semibold text-ink-950 hover:brightness-110 transition-all"
           >
             Talk with Joe about partnering
-          </a>
+          </Link>
           <p className="text-sm text-parchment-200/50">
             joe@forevermemoirs.com
           </p>

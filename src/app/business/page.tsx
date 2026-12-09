@@ -208,13 +208,13 @@ export default function Business() {
                   Two options: the 3-Minute Tribute at $397 (up to 30 restored
                   photographs) and the 15-Minute Tribute at $797 (up to 100
                   restored photographs, with eulogy and service audio woven
-                  in). Talk with Joe about partnering:{" "}
-                  <a
-                    href="mailto:joe@forevermemoirs.com"
+                  in). Talk with Joe about partnering through our{" "}
+                  <Link
+                    href="/contact?topic=Funeral%20home%20partnership"
                     className="text-gold-300 hover:underline"
                   >
-                    joe@forevermemoirs.com
-                  </a>
+                    contact form
+                  </Link>
                   .
                 </p>
               </div>
