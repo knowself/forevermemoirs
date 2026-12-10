@@ -16,10 +16,13 @@
  * HOW IT SENDS:
  *   The site's existing service account (forevermemoirs-lifecharts@…)
  *   impersonates joe@forevermemoirs.com through domain-wide delegation
- *   and sends with the Gmail API (scope gmail.send). From and To are
- *   both joe@forevermemoirs.com; Reply-To is the visitor's address so
- *   Joe answers with one click — same headers and body as the old
- *   Postmark version, only the transport changes.
+ *   and sends with the Gmail API (scope gmail.send). From is
+ *   joe@forevermemoirs.com; To is joe.terry@gmail.com in this preview
+ *   (Dec 10 test: the FM mailbox trashes self-addressed mail even via
+ *   the Gmail API, so delivery to Joe's personal Gmail is being
+ *   tested). Reply-To is the visitor's address so Joe answers with one
+ *   click — same headers and body as the old Postmark version, only
+ *   the transport changes.
  *
  * REQUIRED ENV (Vercel — already set for Production + Preview):
  *   GOOGLE_SERVICE_ACCOUNT_KEY — the service-account key JSON (the whole
@@ -47,7 +50,7 @@ import type { ContactEmailInput } from "./postmark";
 
 const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 const CONTACT_FROM = "joe@forevermemoirs.com";
-const CONTACT_TO = "joe@forevermemoirs.com";
+const CONTACT_TO = "joe.terry@gmail.com"; // PREVIEW TEST Dec 10: FM mailbox trashes self-addressed mail even via Gmail API; testing personal-Gmail delivery
 
 export function gmailConfigured(): boolean {
   return Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_KEY?.trim());
