@@ -6,8 +6,20 @@
  * The site's buttons used to be mail-app links, which hand the visitor off
  * to their mail app and replace the website. This route keeps the visitor
  * on the site: the /contact form posts here, and the message is emailed to
- * Joe (joe@forevermemoirs.com) via Postmark, with ReplyTo set to the
+ * Joe (joe@forevermemoirs.com) via the Gmail API, with ReplyTo set to the
  * visitor so Joe answers with one click.
+ *
+ * WHY GMAIL, NOT POSTMARK: the form used to send through Postmark, and
+ * every test landed in Joe's Gmail Trash — four tests on Dec 9, 2026,
+ * all trashed, whatever the From was (joe@, hello@, the help@ Google
+ * Group, even cross-domain to joe@derivativegenius.com). Gmail treats a
+ * Workspace-domain From sent via external SMTP as spoof. Mail that
+ * genuinely comes from Google does not have that problem, so the sender
+ * is src/lib/gmail.ts: the site's service account impersonates
+ * joe@forevermemoirs.com through domain-wide delegation. Until that
+ * delegation is granted in the Workspace Admin console, sends fail and
+ * this route returns 503 — loudly, never a fake success. Do NOT fall
+ * back to Postmark.
  *
  * VALIDATION (all server-side — the browser's checks are a convenience,
  * never the gate):
@@ -17,13 +29,13 @@
  *   - message: 10–5000 chars
  *   - honeypot "website": must stay empty (dumb-spam filter)
  *
- * If POSTMARK_SERVER_TOKEN is missing, this fails LOUDLY with 503 — it
- * never pretends the message was sent. A Postmark failure is also a 503.
+ * If GOOGLE_SERVICE_ACCOUNT_KEY is missing, this fails LOUDLY with 503 —
+ * it never pretends the message was sent. A Gmail failure is also a 503.
  * ========================================================================== */
 
 import { NextResponse } from "next/server";
 import { isContactTopic } from "@/lib/contact";
-import { mailConfigured, sendContactEmail } from "@/lib/postmark";
+import { gmailConfigured, sendContactEmailViaGmail } from "@/lib/gmail";
 import { isValidEmail } from "@/lib/storykeepers";
 
 const MAX_NAME = 100;
@@ -76,7 +88,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!mailConfigured()) {
+    if (!gmailConfigured()) {
       return NextResponse.json(
         { error: "Email sending is not configured yet. Please try again later." },
         { status: 503 }
@@ -84,7 +96,7 @@ export async function POST(req: Request) {
     }
 
     try {
-      await sendContactEmail({ name, email, topic, message });
+      await sendContactEmailViaGmail({ name, email, topic, message });
     } catch (mailError) {
       console.error("Contact email failed:", mailError);
       return NextResponse.json(
